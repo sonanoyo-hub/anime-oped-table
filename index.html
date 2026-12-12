@@ -209,7 +209,7 @@ let dHtml='',dYear=null,dOpen=false;
 for(const u of dUnits){
   if(u.banner){if(dOpen)dHtml+='</div></div>';dOpen=false;dYear=null;dHtml+=`<div class="dbanner item" data-i="${u.i}">${u.banner}〜</div>`;continue}
   if(u.year!==dYear){if(dOpen)dHtml+='</div></div>';dYear=u.year;dHtml+=`<div class="dtl tl"><div class="yr">${dYear||''}</div><div class="rail">`;dOpen=true}
-  dHtml+=`<div class="dunit${u.hl?' hl'+u.hl:''}"><div class="dhead${u.hl?' hl'+u.hl:''}">${u.season?`<span class="season">${esc(u.season)}</span>`:''}${esc(u.anime)}</div><div class="dpair">${dSlot(u.left)}${dSlot(u.right)}</div></div>`;
+  dHtml+=`<div class="dunit${u.hl?' hl'+u.hl:''}" data-anime="${esc(u.anime)}"><div class="dhead${u.hl?' hl'+u.hl:''}">${u.season?`<span class="season">${esc(u.season)}</span>`:''}<span class="aname">${esc(u.anime)}</span></div><div class="dpair">${dSlot(u.left)}${dSlot(u.right)}</div></div>`;
 }
 if(dOpen)dHtml+='</div></div>';
 document.getElementById('D').innerHTML=dHtml;
@@ -271,6 +271,26 @@ function apply(animate){
   document.querySelectorAll('#D .tl').forEach(tl=>{
     tl.style.display=[...tl.querySelectorAll('.ditem')].some(e=>e.style.display!=='none'&&e.style.visibility!=='hidden')?'':'none';
   });
+  // hide repeated anime names: when visible timeline cards with the same
+  // anime run consecutively (e.g. several OPs), only the first shows the
+  // name; season labels stay. Recomputed on every apply(), so after
+  // search/filter the first visible card of a run shows its name again.
+  // A visible decade banner or a change of year block starts a new run.
+  {
+    let prevAnime=null,prevTl=null;
+    document.querySelectorAll('#D .dbanner,#D .dunit').forEach(el=>{
+      if(el.classList.contains('dbanner')){
+        if(el.style.display!=='none'){prevAnime=null;prevTl=null}
+        return;
+      }
+      if(el.style.display==='none')return;
+      const tl=el.closest('.tl'),name=el.dataset.anime||'';
+      const dup=!!name&&name===prevAnime&&tl===prevTl;
+      const an=el.querySelector('.aname');
+      if(an)an.style.display=dup?'none':'';
+      prevAnime=name;prevTl=tl;
+    });
+  }
   count.textContent=n+'件';
   if(animate&&!reducedMotion){
     document.querySelectorAll('.fadein').forEach(e=>e.classList.remove('fadein'));
