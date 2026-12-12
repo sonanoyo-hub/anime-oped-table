@@ -76,8 +76,8 @@ body.table-mode #T{display:block}
 
 /* light animations */
 :root{--glow:0}
-.dtl .rail::before{transition:background .12s}
-.dtl .yr{transition:color .12s}
+.dtl .rail::before{transition:background .2s,box-shadow .2s,transform .2s}
+.dtl .yr{transition:color .2s,text-shadow .2s}
 .dtl.glow .rail::before{background:#c9f1ff;box-shadow:0 0 calc(3px + 14px*var(--glow)) calc(1px + 5px*var(--glow)) rgba(80,190,255,calc(.25 + .7*var(--glow))),0 0 calc(8px + 34px*var(--glow)) calc(3px + 14px*var(--glow)) rgba(80,190,255,calc(.1 + .4*var(--glow)));transform:scale(calc(1.1 + .65*var(--glow)))}
 .dtl.glow .yr{color:#1593d6;text-shadow:0 0 calc(4px + 16px*var(--glow)) rgba(80,190,255,calc(.2 + .6*var(--glow)))}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -243,23 +243,27 @@ const litGlow=new Map();
 // glow brightness proportional to scroll speed: normalized by this jump's
 // peak speed (easeInOutQuart peaks at 4x average mid-flight), scaled down
 // for short hops so near jumps glow softly and far jumps blaze
-const setGlowSpeed=(v,peakV)=>{
-  const g=Math.min(1,Math.abs(v)/peakV)*Math.min(1,Math.sqrt(peakV/40));
-  document.documentElement.style.setProperty('--glow',g.toFixed(3));
-  return g;
+let glowShown=0,velSmooth=0;
+const setGlowSpeed=(v,peakV,dt)=>{
+  // smooth velocity and brightness so peak speed doesn't flicker
+  velSmooth+=(v-velSmooth)*(1-Math.exp(-dt/70));
+  const target=Math.min(1,Math.abs(velSmooth)/peakV)*Math.min(1,Math.sqrt(peakV/40));
+  glowShown+=(target-glowShown)*(1-Math.exp(-dt/90));
+  document.documentElement.style.setProperty('--glow',glowShown.toFixed(3));
+  return glowShown;
 };
-const clearGlow=()=>{for(const[tl,timer]of litGlow){clearTimeout(timer);tl.classList.remove('glow')}litGlow.clear();document.documentElement.style.setProperty('--glow','0')};
+const clearGlow=()=>{for(const[tl,timer]of litGlow){clearTimeout(timer);tl.classList.remove('glow')}litGlow.clear();glowShown=0;velSmooth=0;document.documentElement.style.setProperty('--glow','0')};
 const lightBlock=tl=>{
   if(litGlow.has(tl))clearTimeout(litGlow.get(tl));else tl.classList.add('glow');
-  litGlow.set(tl,setTimeout(()=>{tl.classList.remove('glow');litGlow.delete(tl)},220));
+  litGlow.set(tl,setTimeout(()=>{tl.classList.remove('glow');litGlow.delete(tl)},450));
 };
 function fastScrollTo(targetY,glow){
   cancelAnimationFrame(scrollAnim);clearGlow();
   const startY=scrollY,dist=targetY-startY;
   if(reducedMotion||Math.abs(dist)<4){scrollTo(0,targetY);return}
   // slow start, accelerate, fastest mid-flight, decelerate into landing
-  // (easeInOutQuart); near jumps ~600ms, far jumps up to ~1150ms
-  const dur=Math.min(1150,Math.max(600,600+Math.abs(dist)*0.04));
+  // (easeInOutQuart); near jumps ~900ms, far jumps up to ~1750ms
+  const dur=Math.min(1750,Math.max(900,900+Math.abs(dist)*0.055));
   const peakV=4*Math.abs(dist)/dur;
   // year blocks for glow (timeline only)
   const blocks=glow?[...document.querySelectorAll('#D .dtl')].filter(t=>t.style.display!=='none').map(t=>{
@@ -276,7 +280,7 @@ function fastScrollTo(targetY,glow){
     if(blocks.length){
       // speed this frame -> brightness (brightest at mid-flight peak)
       const dt=Math.max(1,now-prevT);
-      setGlowSpeed((scrollY-prevY)/dt,peakV);
+      setGlowSpeed((scrollY-prevY)/dt,peakV,dt);
       const center=scrollY+innerHeight*0.45;
       const lo=Math.min(prevCenter,center),hi=Math.max(prevCenter,center);
       for(const bl of blocks)if(bl.bottom>=lo&&bl.top<=hi)lightBlock(bl.el);
