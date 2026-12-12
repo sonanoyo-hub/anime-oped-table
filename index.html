@@ -75,10 +75,10 @@ body.table-mode #T{display:block}
 #T tbody tr{scroll-margin-top:190px}
 
 /* light animations */
-.dtl .rail::before{transition:background .35s,box-shadow .35s,transform .35s}
-.dtl .yr{transition:color .35s,text-shadow .35s}
-.dtl.glow .rail::before{background:#ffd83d;box-shadow:0 0 12px 4px rgba(255,190,0,.85),0 0 30px 12px rgba(255,190,0,.35);transform:scale(1.55)}
-.dtl.glow .yr{color:#d4a017;text-shadow:0 0 14px rgba(255,190,0,.65)}
+.dtl .rail::before{transition:background .15s,box-shadow .15s,transform .15s}
+.dtl .yr{transition:color .15s,text-shadow .15s}
+.dtl.glow .rail::before{background:#c9f1ff;box-shadow:0 0 12px 4px rgba(80,190,255,.9),0 0 30px 12px rgba(80,190,255,.4);transform:scale(1.55)}
+.dtl.glow .yr{color:#1593d6;text-shadow:0 0 14px rgba(80,190,255,.7)}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .fadein{animation:fadeIn .28s ease both}
 section.fadein{animation-duration:.3s}
@@ -238,8 +238,10 @@ document.querySelectorAll('button[data-filter]').forEach(b=>b.onclick=()=>{
 });
 const jumps=document.getElementById('jumps');
 let scrollAnim=null;
+const litGlow=new Map();
+const clearGlow=()=>{for(const[tl,timer]of litGlow){clearTimeout(timer);tl.classList.remove('glow')}litGlow.clear()};
 function fastScrollTo(targetY,glow){
-  cancelAnimationFrame(scrollAnim);
+  cancelAnimationFrame(scrollAnim);clearGlow();
   const startY=scrollY,dist=targetY-startY;
   if(reducedMotion||Math.abs(dist)<4){scrollTo(0,targetY);return}
   const dur=Math.min(480,Math.max(280,Math.abs(dist)*0.06));
@@ -247,10 +249,9 @@ function fastScrollTo(targetY,glow){
   const blocks=glow?[...document.querySelectorAll('#D .dtl')].filter(t=>t.style.display!=='none').map(t=>{
     const r=t.getBoundingClientRect();return{el:t,top:r.top+scrollY,bottom:r.bottom+scrollY};
   }):[];
-  const lit=new Set();
   const light=tl=>{
-    if(lit.has(tl))return;lit.add(tl);tl.classList.add('glow');
-    setTimeout(()=>{tl.classList.remove('glow');lit.delete(tl)},520);
+    if(litGlow.has(tl))return;tl.classList.add('glow');
+    litGlow.set(tl,setTimeout(()=>{tl.classList.remove('glow');litGlow.delete(tl)},220));
   };
   let prevCenter=startY+innerHeight*0.45;
   const t0=performance.now();
@@ -264,12 +265,13 @@ function fastScrollTo(targetY,glow){
       for(const bl of blocks)if(bl.bottom>=lo&&bl.top<=hi)light(bl.el);
       prevCenter=center;
     }
-    if(p<1)scrollAnim=requestAnimationFrame(step);
+    if(p<1)scrollAnim=requestAnimationFrame(step);else clearGlow();
   };
   scrollAnim=requestAnimationFrame(step);
 }
-addEventListener('wheel',()=>cancelAnimationFrame(scrollAnim),{passive:true});
-addEventListener('touchstart',()=>cancelAnimationFrame(scrollAnim),{passive:true});
+const cancelScroll=()=>{cancelAnimationFrame(scrollAnim);clearGlow()};
+addEventListener('wheel',cancelScroll,{passive:true});
+addEventListener('touchstart',cancelScroll,{passive:true});
 for(const y of [1970,2000,2010,2020]){
   const b=document.createElement('button');b.textContent=y+'年代';
   b.onclick=()=>{
