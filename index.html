@@ -240,10 +240,11 @@ document.querySelectorAll('button[data-filter]').forEach(b=>b.onclick=()=>{
 const jumps=document.getElementById('jumps');
 let scrollAnim=null,jumping=false;
 const litGlow=new Map();
-// glow brightness proportional to scroll speed (px/ms), log-scaled so
-// short hops glow softly and long jumps blaze mid-flight, fading on landing
-const setGlowSpeed=v=>{
-  const g=Math.min(1,Math.log1p(Math.abs(v))/Math.log1p(40));
+// glow brightness proportional to scroll speed: normalized by this jump's
+// peak speed (easeInOutQuart peaks at 4x average mid-flight), scaled down
+// for short hops so near jumps glow softly and far jumps blaze
+const setGlowSpeed=(v,peakV)=>{
+  const g=Math.min(1,Math.abs(v)/peakV)*Math.min(1,Math.sqrt(peakV/40));
   document.documentElement.style.setProperty('--glow',g.toFixed(3));
   return g;
 };
@@ -256,7 +257,10 @@ function fastScrollTo(targetY,glow){
   cancelAnimationFrame(scrollAnim);clearGlow();
   const startY=scrollY,dist=targetY-startY;
   if(reducedMotion||Math.abs(dist)<4){scrollTo(0,targetY);return}
-  const dur=Math.min(480,Math.max(280,Math.abs(dist)*0.06));
+  // slow start, accelerate, fastest mid-flight, decelerate into landing
+  // (easeInOutQuart); near jumps ~600ms, far jumps up to ~1150ms
+  const dur=Math.min(1150,Math.max(600,600+Math.abs(dist)*0.04));
+  const peakV=4*Math.abs(dist)/dur;
   // year blocks for glow (timeline only)
   const blocks=glow?[...document.querySelectorAll('#D .dtl')].filter(t=>t.style.display!=='none').map(t=>{
     const r=t.getBoundingClientRect();return{el:t,top:r.top+scrollY,bottom:r.bottom+scrollY};
@@ -267,12 +271,12 @@ function fastScrollTo(targetY,glow){
   jumping=true;
   const step=now=>{
     const p=Math.min(1,(now-t0)/dur);
-    const e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    const e=p<.5?8*p*p*p*p:1-Math.pow(-2*p+2,4)/2;
     scrollTo(0,startY+dist*e);
     if(blocks.length){
-      // speed this frame -> brightness (easeInOut: brightest mid-flight)
+      // speed this frame -> brightness (brightest at mid-flight peak)
       const dt=Math.max(1,now-prevT);
-      setGlowSpeed((scrollY-prevY)/dt);
+      setGlowSpeed((scrollY-prevY)/dt,peakV);
       const center=scrollY+innerHeight*0.45;
       const lo=Math.min(prevCenter,center),hi=Math.max(prevCenter,center);
       for(const bl of blocks)if(bl.bottom>=lo&&bl.top<=hi)lightBlock(bl.el);
@@ -285,6 +289,8 @@ function fastScrollTo(targetY,glow){
   scrollAnim=requestAnimationFrame(step);
 }
 const cancelScroll=()=>{cancelAnimationFrame(scrollAnim);jumping=false;clearGlow()};
+addEventListener('wheel',()=>{if(jumping)cancelScroll()},{passive:true});
+addEventListener('touchstart',()=>{if(jumping)cancelScroll()},{passive:true});
 for(const y of [1970,2000,2010,2020]){
   const b=document.createElement('button');b.textContent=y+'年代';
   b.onclick=()=>{
