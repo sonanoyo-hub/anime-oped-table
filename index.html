@@ -133,7 +133,8 @@ select{font-size:14px;padding:7px 10px;border:1px solid #2c3d63;border-radius:99
 .sitem .lk a{font-size:10px;font-weight:700;color:#a9c6ff;border:1px solid #33507e;border-radius:999px;padding:0 7px;line-height:1.5;text-align:center;background:#101c33}
 
 /* filters (view-only copy) */
-#filterRow button{font-size:13px;padding:6px 11px}
+#filterRow button,#oneBtnRow button{font-size:13px;padding:6px 11px}
+.rowlabel{font-size:12px;font-weight:700;color:#999;min-width:5em}
 a.clicked{opacity:.4}
 </style>
 </head>
@@ -142,11 +143,6 @@ a.clicked{opacity:.4}
 <h1>アニメOP/ED表</h1>
 <div class="controls">
 <input type="search" id="q" placeholder="曲名・アーティスト・アニメ名で検索">
-<select id="kindSel" aria-label="OP/EDで絞る">
-<option value="all">全部</option>
-<option value="op">OPだけ</option>
-<option value="ed">EDだけ</option>
-</select>
 <select id="sortSel" aria-label="並び替え">
 <option value="chrono">年代順</option>
 <option value="rev">逆年代順</option>
@@ -159,9 +155,17 @@ a.clicked{opacity:.4}
 </select>
 <button id="modeBtn" type="button">表モード</button>
 <span id="count"></span>
+<button id="gacha1" type="button">🎲1曲</button>
+<button id="gacha10" type="button">🎲10曲</button>
 </div>
-<div class="controls" id="jumps"></div>
+<div class="controls" id="jumps"><span class="rowlabel">移動</span></div>
 <div class="controls" id="filterRow">
+<span class="rowlabel">選択</span>
+<select id="kindSel" aria-label="OP/EDで絞る">
+<option value="all">全種類</option>
+<option value="op">OP</option>
+<option value="ed">ED</option>
+</select>
 <select id="decadeSel" aria-label="年代で絞る">
 <option value="">全年代</option>
 <option value="1970">1970s</option>
@@ -192,12 +196,13 @@ a.clicked{opacity:.4}
 <select id="artistSel" aria-label="アーティストで絞る">
 <option value="">全アーティスト</option>
 </select>
-<button id="emphBtn" type="button">強調だけ</button>
+</div>
+<div class="controls" id="oneBtnRow">
+<span class="rowlabel">ワンボタン</span>
+<button id="emphBtn" type="button">強調</button>
 <button id="featBtn" type="button">feat.あり</button>
 <button id="recentBtn" type="button">最近の20曲</button>
-<button id="unclickedBtn" type="button">未視聴だけ</button>
-<button id="gacha1" type="button">🎲1曲</button>
-<button id="gacha10" type="button">🎲10曲</button>
+<button id="unclickedBtn" type="button">未視聴</button>
 </div>
 </header>
 <main><div id="stats" aria-label="全体の件数"><div class="stat anime"><div class="num" id="stAnime">–</div><div class="lab">アニメ数</div></div><div class="stat op"><div class="num" id="stOp">–</div><div class="lab">OP数</div></div><div class="stat ed"><div class="num" id="stEd">–</div><div class="lab">ED数</div></div><div class="stat total"><div class="num" id="stTotal">–</div><div class="lab">総リンク数</div></div><div class="note">全体の数（検索・絞り込み前）</div></div><section id="D"></section><section id="T"></section></main>
@@ -601,7 +606,7 @@ for(const y of [1970,2000,2010,2020]){
     q.value='';filter='all';gachaIdxs=null;
     F.decade=F.season=F.link=F.artist='';F.emph=F.feat=F.recent=F.unclicked=false;
     decadeSel.value=seasonSel.value=linkSel.value=artistSel.value='';kindSel.value='all';
-    document.querySelectorAll('#filterRow button.on').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('#oneBtnRow button.on').forEach(x=>x.classList.remove('on'));
     sortSel.value='chrono';setSort('chrono');
     apply();
     const idx=items.findIndex(it=>!it.banner&&it.year>=y);
