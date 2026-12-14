@@ -204,6 +204,8 @@ a.clicked{opacity:.4}
 <button id="recentBtn" type="button">最近の20曲</button>
 <button id="unclickedBtn" type="button">未視聴</button>
 <button id="runBtn" type="button">走ってる</button>
+<button id="singBtn" type="button">歌ってる</button>
+<button id="danceBtn" type="button">踊ってる</button>
 </div>
 </header>
 <main><div id="stats" aria-label="全体の件数"><div class="stat anime"><div class="num" id="stAnime">–</div><div class="lab">アニメ数</div></div><div class="stat op"><div class="num" id="stOp">–</div><div class="lab">OP数</div></div><div class="stat ed"><div class="num" id="stEd">–</div><div class="lab">ED数</div></div><div class="stat total"><div class="num" id="stTotal">–</div><div class="lab">総リンク数</div></div><div class="note">全体の数（検索・絞り込み前）</div></div><section id="D"></section><section id="T"></section></main>
@@ -341,7 +343,7 @@ let filter='all';
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function apply(animate){
   const s=q.value.trim().toLowerCase();let n=0;
-  const anyF=s||filter!=='all'||F.decade||F.season||F.link||F.emph||F.artist||F.feat||F.recent||F.unclicked||F.run;
+  const anyF=s||filter!=='all'||F.decade||F.season||F.link||F.emph||F.artist||F.feat||F.recent||F.unclicked||F.run||F.sing||F.dance;
   const vis=items.map((it,i)=>{
     if(it.banner)return !anyF;
     const ok=passFilters(it,i,s);
@@ -472,7 +474,7 @@ sortSel.onchange=()=>{gachaIdxs=null;if(F.recent){F.recent=false;recentBtn.class
 
 
 // ---- filters (view-only copy) ----
-const F={decade:'',season:'',link:'',emph:false,artist:'',feat:false,recent:false,unclicked:false,run:false};
+const F={decade:'',season:'',link:'',emph:false,artist:'',feat:false,recent:false,unclicked:false,run:false,sing:false,dance:false};
 let gachaIdxs=null;
 const recentOrder=dataIdx.slice().sort((a,b)=>(ROWIDS[b]||0)-(ROWIDS[a]||0)).slice(0,20);
 const recentSet=new Set(recentOrder);
@@ -499,7 +501,9 @@ function passFilters(it,i,s){
     &&(!F.feat||it.feat>0)
     &&(!F.recent||recentSet.has(i))
     &&(!F.unclicked||it.r[6].some(l=>!clicked.has(l[1])))
-    &&(!F.run||it.tags.includes('走ってる'));
+    &&(!F.run||it.tags.includes('走ってる'))
+    &&(!F.sing||it.tags.includes('歌ってる'))
+    &&(!F.dance||it.tags.includes('踊ってる'));
 }
 function renderView(){
   if(gachaIdxs){renderFlat(gachaIdxs,null,null);renderTable(gachaIdxs)}
@@ -533,6 +537,10 @@ const recentBtn=toggleBtn('recentBtn','recent');
 toggleBtn('unclickedBtn','unclicked');
 toggleBtn('runBtn','run');
 document.getElementById('runBtn').textContent='走ってる '+Object.values(TAGS).filter(t=>t.includes('走ってる')).length;
+toggleBtn('singBtn','sing');
+document.getElementById('singBtn').textContent='歌ってる '+Object.values(TAGS).filter(t=>t.includes('歌ってる')).length;
+toggleBtn('danceBtn','dance');
+document.getElementById('danceBtn').textContent='踊ってる '+Object.values(TAGS).filter(t=>t.includes('踊ってる')).length;
 document.getElementById('gacha1').onclick=()=>gacha(1);
 document.getElementById('gacha10').onclick=()=>gacha(10);
 const artistSel=document.getElementById('artistSel');
@@ -609,7 +617,7 @@ for(const y of [1970,2000,2010,2020]){
   const b=document.createElement('button');b.textContent=y+'年代';
   b.onclick=()=>{
     q.value='';filter='all';gachaIdxs=null;
-    F.decade=F.season=F.link=F.artist='';F.emph=F.feat=F.recent=F.unclicked=F.run=false;
+    F.decade=F.season=F.link=F.artist='';F.emph=F.feat=F.recent=F.unclicked=F.run=F.sing=F.dance=false;
     decadeSel.value=seasonSel.value=linkSel.value=artistSel.value='';kindSel.value='all';
     document.querySelectorAll('#oneBtnRow button.on').forEach(x=>x.classList.remove('on'));
     sortSel.value='chrono';setSort('chrono');
