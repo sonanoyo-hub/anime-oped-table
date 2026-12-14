@@ -134,7 +134,6 @@ select{font-size:14px;padding:7px 10px;border:1px solid #2c3d63;border-radius:99
 
 /* filters (view-only copy) */
 #filterRow button{font-size:13px;padding:6px 11px}
-#artistBtns button{font-size:12px;padding:5px 10px}
 a.clicked{opacity:.4}
 </style>
 </head>
@@ -143,10 +142,11 @@ a.clicked{opacity:.4}
 <h1>アニメOP/ED表</h1>
 <div class="controls">
 <input type="search" id="q" placeholder="曲名・アーティスト・アニメ名で検索">
-<button data-filter="all" class="on">全部</button>
-<button data-filter="op">op</button>
-<button data-filter="ed">ed</button>
-<button id="modeBtn" type="button">表モード</button>
+<select id="kindSel" aria-label="OP/EDで絞る">
+<option value="all">全部</option>
+<option value="op">OPだけ</option>
+<option value="ed">EDだけ</option>
+</select>
 <select id="sortSel" aria-label="並び替え">
 <option value="chrono">年代順</option>
 <option value="rev">逆年代順</option>
@@ -157,6 +157,7 @@ a.clicked{opacity:.4}
 <option value="artistCount">アーティスト登場回数順</option>
 <option value="feat">feat.人数順</option>
 </select>
+<button id="modeBtn" type="button">表モード</button>
 <span id="count"></span>
 </div>
 <div class="controls" id="jumps"></div>
@@ -188,6 +189,9 @@ a.clicked{opacity:.4}
 <option value="8B">8Bあり</option>
 <option value="YT">YTあり</option>
 </select>
+<select id="artistSel" aria-label="アーティストで絞る">
+<option value="">全アーティスト</option>
+</select>
 <button id="emphBtn" type="button">強調だけ</button>
 <button id="featBtn" type="button">feat.あり</button>
 <button id="recentBtn" type="button">最近の20曲</button>
@@ -195,7 +199,6 @@ a.clicked{opacity:.4}
 <button id="gacha1" type="button">🎲1曲</button>
 <button id="gacha10" type="button">🎲10曲</button>
 </div>
-<div class="controls" id="artistBtns"></div>
 </header>
 <main><div id="stats" aria-label="全体の件数"><div class="stat anime"><div class="num" id="stAnime">–</div><div class="lab">アニメ数</div></div><div class="stat op"><div class="num" id="stOp">–</div><div class="lab">OP数</div></div><div class="stat ed"><div class="num" id="stEd">–</div><div class="lab">ED数</div></div><div class="stat total"><div class="num" id="stTotal">–</div><div class="lab">総リンク数</div></div><div class="note">全体の数（検索・絞り込み前）</div></div><section id="D"></section><section id="T"></section></main>
 <script>
@@ -522,24 +525,18 @@ const recentBtn=toggleBtn('recentBtn','recent');
 toggleBtn('unclickedBtn','unclicked');
 document.getElementById('gacha1').onclick=()=>gacha(1);
 document.getElementById('gacha10').onclick=()=>gacha(10);
-const artistBtns=document.getElementById('artistBtns');
-Object.entries(artistCounts).sort((a,b)=>b[1]-a[1]||collator.compare(a[0],b[0])).slice(0,10).forEach(([name,c])=>{
-  const b=document.createElement('button');
-  b.type='button';
-  b.textContent=`${name} ${c}`;
-  b.onclick=()=>{
-    F.artist=F.artist===name?'':name;
-    artistBtns.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b&&!!F.artist));
-    filterChanged();
-  };
-  artistBtns.appendChild(b);
+const artistSel=document.getElementById('artistSel');
+Object.entries(artistCounts).sort((a,b)=>b[1]-a[1]||collator.compare(a[0],b[0])).slice(0,20).forEach(([name,c])=>{
+  const o=document.createElement('option');
+  o.value=name;
+  o.textContent=`${name} ${c}`;
+  artistSel.appendChild(o);
 });
+artistSel.onchange=()=>{F.artist=artistSel.value;filterChanged()};
 
 q.addEventListener('input',()=>apply(true));
-document.querySelectorAll('button[data-filter]').forEach(b=>b.onclick=()=>{
-  filter=b.dataset.filter;
-  document.querySelectorAll('button[data-filter]').forEach(x=>x.classList.toggle('on',x===b));apply(true);
-});
+const kindSel=document.getElementById('kindSel');
+kindSel.onchange=()=>{filter=kindSel.value;gachaIdxs=null;renderView();apply(true)};
 const jumps=document.getElementById('jumps');
 let scrollAnim=null,jumping=false;
 const litGlow=new Set();
@@ -603,10 +600,9 @@ for(const y of [1970,2000,2010,2020]){
   b.onclick=()=>{
     q.value='';filter='all';gachaIdxs=null;
     F.decade=F.season=F.link=F.artist='';F.emph=F.feat=F.recent=F.unclicked=false;
-    decadeSel.value=seasonSel.value=linkSel.value='';
-    document.querySelectorAll('#filterRow button.on,#artistBtns button.on').forEach(x=>x.classList.remove('on'));
+    decadeSel.value=seasonSel.value=linkSel.value=artistSel.value='';kindSel.value='all';
+    document.querySelectorAll('#filterRow button.on').forEach(x=>x.classList.remove('on'));
     sortSel.value='chrono';setSort('chrono');
-    document.querySelectorAll('button[data-filter]').forEach(x=>x.classList.toggle('on',x.dataset.filter==='all'));
     apply();
     const idx=items.findIndex(it=>!it.banner&&it.year>=y);
     let el=document.querySelector(tableMode?`#T .trow[data-i="${idx}"]`:`#D .item[data-i="${idx}"]`);
