@@ -138,6 +138,7 @@ select{font-size:14px;padding:7px 10px;border:1px solid #2c3d63;border-radius:99
 #filterRow button{font-size:13px;padding:6px 11px}
 #artistBtns button{font-size:12px;padding:5px 10px}
 a.clicked{opacity:.4}
+body.flat-mode #nowDot{display:none}
 </style>
 </head>
 <body>
@@ -278,7 +279,7 @@ const dSlot=idx=>{
   const tag=it.kind==='op'?'OP':it.kind==='ed'?'ED':esc(it.kind||'－');
   return `<div class="dslot ditem item ${esc(it.kind)}" data-i="${idx}"><span class="dot"></span><span class="tag">${tag}</span><div class="tx${emph(idx,4)?' hl'+emph(idx,4):''}"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?' ― '+esc(artist):''}</div>${lk}</div>`;
 };
-function renderPaired(units){
+function renderPaired(units){document.body.classList.remove('flat-mode');
 let dHtml='',dYear=null,dOpen=false;
 for(const u of units){
   if(u.banner){if(dOpen)dHtml+='</div></div>';dOpen=false;dYear=null;dHtml+=`<div class="dbanner item" data-i="${u.i}">${u.banner}〜</div>`;continue}
@@ -418,7 +419,7 @@ const sItem=(idx,extra,group)=>{
   const meta=`${it.year||''}${it.season||''}・${esc(it.anime)}${extra?'・'+extra:''}`;
   return `<div class="sitem item ${esc(it.kind)}" data-i="${idx}"${group?` data-g="${esc(group)}"`:''}><span class="dot"></span><span class="tag">${tag}</span><div class="tx"><div class="smeta">${meta}</div><div class="sline"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?' ― '+esc(artist):''}</div></div>${lk}</div>`;
 };
-function renderFlat(order,groupOf,extraOf){
+function renderFlat(order,groupOf,extraOf){document.body.classList.add('flat-mode');
   let h='',g=null;
   for(const idx of order){
     if(groupOf){
@@ -537,6 +538,11 @@ Object.entries(artistCounts).sort((a,b)=>b[1]-a[1]||collator.compare(a[0],b[0]))
   artistBtns.appendChild(b);
 });
 
+function placeNowDot(){
+  document.getElementById('nowDot').style.top=(document.querySelector('header').offsetHeight+40)+'px';
+}
+addEventListener('resize',placeNowDot);
+placeNowDot();
 q.addEventListener('input',()=>apply(true));
 document.querySelectorAll('button[data-filter]').forEach(b=>b.onclick=()=>{
   filter=b.dataset.filter;
