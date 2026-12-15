@@ -196,10 +196,15 @@ a.clicked{opacity:.4}
 <select id="artistSel" aria-label="アーティストで絞る">
 <option value="">全アーティスト</option>
 </select>
+<select id="emphSel" aria-label="強調で絞る">
+<option value="">強調</option>
+<option value="title">★作品</option>
+<option value="song">★曲</option>
+<option value="any">★どれか</option>
+</select>
 </div>
 <div class="controls" id="oneBtnRow">
 <span class="rowlabel">ワンボタン</span>
-<button id="emphBtn" type="button">強調</button>
 <button id="featBtn" type="button">feat.あり</button>
 <button id="recentBtn" type="button">最近の20曲</button>
 <button id="unclickedBtn" type="button">未視聴</button>
@@ -474,11 +479,11 @@ sortSel.onchange=()=>{gachaIdxs=null;if(F.recent){F.recent=false;recentBtn.class
 
 
 // ---- filters (view-only copy) ----
-const F={decade:'',season:'',link:'',emph:false,artist:'',feat:false,recent:false,unclicked:false,run:false,sing:false,dance:false};
+const F={decade:'',season:'',link:'',emph:'',artist:'',feat:false,recent:false,unclicked:false,run:false,sing:false,dance:false};
 let gachaIdxs=null;
 const recentOrder=dataIdx.slice().sort((a,b)=>(ROWIDS[b]||0)-(ROWIDS[a]||0)).slice(0,20);
 const recentSet=new Set(recentOrder);
-items.forEach((it,i)=>{if(!it.banner){it.emphAny=[1,4,5].some(c=>TDATA[i]&&TDATA[i][c]&&TDATA[i][c][0]);it.tags=TAGS[ROWIDS[i]]||[]}});
+items.forEach((it,i)=>{if(!it.banner){it.emphTitle=!!(TDATA[i]&&TDATA[i][1]&&TDATA[i][1][0]);it.emphSong=!!(TDATA[i]&&TDATA[i][4]&&TDATA[i][4][0]);it.emphAny=[1,4,5].some(c=>TDATA[i]&&TDATA[i][c]&&TDATA[i][c][0]);it.tags=TAGS[ROWIDS[i]]||[]}});
 const clicked=new Set(JSON.parse(localStorage.getItem('opedClicked')||'[]'));
 function markClicked(){
   document.querySelectorAll('#D a[href],#T a[href]').forEach(a=>a.classList.toggle('clicked',clicked.has(a.href)));
@@ -496,7 +501,7 @@ function passFilters(it,i,s){
     &&(!F.decade||Math.floor(it.year/10)*10===+F.decade)
     &&(!F.season||it.season===F.season)
     &&(!F.link||it.r[6].some(l=>l[0]===F.link))
-    &&(!F.emph||it.emphAny)
+    &&(!F.emph||(F.emph==='title'?it.emphTitle:F.emph==='song'?it.emphSong:it.emphAny))
     &&(!F.artist||it.akey===F.artist)
     &&(!F.feat||it.feat>0)
     &&(!F.recent||recentSet.has(i))
@@ -531,7 +536,8 @@ const toggleBtn=(id,key)=>{
   b.onclick=()=>{F[key]=!F[key];b.classList.toggle('on',F[key]);filterChanged()};
   return b;
 };
-toggleBtn('emphBtn','emph');
+const emphSel=document.getElementById('emphSel');
+emphSel.onchange=()=>{F.emph=emphSel.value;filterChanged()};
 toggleBtn('featBtn','feat');
 const recentBtn=toggleBtn('recentBtn','recent');
 toggleBtn('unclickedBtn','unclicked');
@@ -617,8 +623,8 @@ for(const y of [1970,2000,2010,2020]){
   const b=document.createElement('button');b.textContent=y+'年代';
   b.onclick=()=>{
     q.value='';filter='all';gachaIdxs=null;
-    F.decade=F.season=F.link=F.artist='';F.emph=F.feat=F.recent=F.unclicked=F.run=F.sing=F.dance=false;
-    decadeSel.value=seasonSel.value=linkSel.value=artistSel.value='';kindSel.value='all';
+    F.decade=F.season=F.link=F.artist='';F.emph='';F.feat=F.recent=F.unclicked=F.run=F.sing=F.dance=false;
+    decadeSel.value=seasonSel.value=linkSel.value=artistSel.value=emphSel.value='';kindSel.value='all';
     document.querySelectorAll('#oneBtnRow button.on').forEach(x=>x.classList.remove('on'));
     sortSel.value='chrono';setSort('chrono');
     apply();
