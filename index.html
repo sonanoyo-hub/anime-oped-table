@@ -200,6 +200,7 @@ a.clicked{opacity:.4}
 <option value="">強調</option>
 <option value="title">★作品</option>
 <option value="song">★曲</option>
+<option value="artist">★アーティスト</option>
 <option value="any">★どれか</option>
 </select>
 </div>
@@ -483,7 +484,7 @@ const F={decade:'',season:'',link:'',emph:'',artist:'',feat:false,recent:false,u
 let gachaIdxs=null;
 const recentOrder=dataIdx.slice().sort((a,b)=>(ROWIDS[b]||0)-(ROWIDS[a]||0)).slice(0,20);
 const recentSet=new Set(recentOrder);
-items.forEach((it,i)=>{if(!it.banner){it.emphTitle=!!(TDATA[i]&&TDATA[i][1]&&TDATA[i][1][0]);it.emphSong=!!(TDATA[i]&&TDATA[i][4]&&TDATA[i][4][0]);it.emphAny=[1,4,5].some(c=>TDATA[i]&&TDATA[i][c]&&TDATA[i][c][0]);it.tags=TAGS[ROWIDS[i]]||[]}});
+items.forEach((it,i)=>{if(!it.banner){it.emphTitle=!!(TDATA[i]&&TDATA[i][1]&&TDATA[i][1][0]);it.emphSong=!!(TDATA[i]&&TDATA[i][4]&&TDATA[i][4][0]);it.emphArtist=!!(TDATA[i]&&TDATA[i][5]&&TDATA[i][5][0]);it.emphAny=[1,4,5].some(c=>TDATA[i]&&TDATA[i][c]&&TDATA[i][c][0]);it.tags=TAGS[ROWIDS[i]]||[]}});
 const clicked=new Set(JSON.parse(localStorage.getItem('opedClicked')||'[]'));
 function markClicked(){
   document.querySelectorAll('#D a[href],#T a[href]').forEach(a=>a.classList.toggle('clicked',clicked.has(a.href)));
@@ -501,7 +502,7 @@ function passFilters(it,i,s){
     &&(!F.decade||Math.floor(it.year/10)*10===+F.decade)
     &&(!F.season||it.season===F.season)
     &&(!F.link||it.r[6].some(l=>l[0]===F.link))
-    &&(!F.emph||(F.emph==='title'?it.emphTitle:F.emph==='song'?it.emphSong:it.emphAny))
+    &&(!F.emph||(F.emph==='title'?it.emphTitle:F.emph==='song'?it.emphSong:F.emph==='artist'?it.emphArtist:it.emphAny))
     &&(!F.artist||it.akey===F.artist)
     &&(!F.feat||it.feat>0)
     &&(!F.recent||recentSet.has(i))
