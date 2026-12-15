@@ -174,9 +174,10 @@ body.eye #T th{background:#efe6d2}
 body.eye #T th,body.eye #T td{border-color:#ddd2ba}
 body.eye #T tr.banner td{background:#4a3f2c;color:#f3ecdc}
 body.eye #T a{color:#7a5c1e}
+#clearBtn.dim{opacity:.35}
 </style>
 </head>
-<body>
+<body class="eye">
 <header>
 <h1>アニメOP/ED表</h1>
 <div class="controls">
@@ -192,8 +193,8 @@ body.eye #T a{color:#7a5c1e}
 <option value="feat">feat.人数順</option>
 </select>
 <button id="modeBtn" type="button">表モード</button>
-<button id="eyeBtn" type="button">目に優しい</button>
 <span id="count"></span>
+<button id="clearBtn" type="button">全部解除</button>
 <button id="gacha1" type="button">🎲1曲</button>
 <button id="gacha10" type="button">🎲10曲</button>
 </div>
@@ -433,6 +434,7 @@ function apply(animate){
   if(gachaIdxs)n=gachaIdxs.filter(i=>vis[i]).length;
   markClicked();
   count.textContent=n+'件';
+  document.getElementById('clearBtn').classList.toggle('dim',!(anyF||gachaIdxs));
   if(animate&&!reducedMotion){
     document.querySelectorAll('.fadein').forEach(e=>e.classList.remove('fadein'));
     const sel=tableMode?'#T .trow':'#D .dunit';
@@ -597,13 +599,18 @@ Object.entries(artistCounts).sort((a,b)=>b[1]-a[1]||collator.compare(a[0],b[0]))
 });
 artistSel.onchange=()=>{F.artist=artistSel.value;filterChanged()};
 
-const eyeBtn=document.getElementById('eyeBtn');
-const setEye=on=>{document.body.classList.toggle('eye',on);eyeBtn.classList.toggle('on',on);try{localStorage.setItem('opedEye',on?'1':'')}catch(_){}};
-eyeBtn.onclick=()=>setEye(!document.body.classList.contains('eye'));
-if(localStorage.getItem('opedEye')==='1')setEye(true);
 q.addEventListener('input',()=>apply(true));
 const kindSel=document.getElementById('kindSel');
 kindSel.onchange=()=>{filter=kindSel.value;gachaIdxs=null;renderView();apply(true)};
+const clearBtn=document.getElementById('clearBtn');
+clearBtn.onclick=()=>{
+  q.value='';filter='all';gachaIdxs=null;
+  kindSel.value='all';decadeSel.value=seasonSel.value=linkSel.value=artistSel.value=emphSel.value='';
+  F.decade=F.season=F.link=F.emph=F.artist='';
+  F.feat=F.recent=F.unclicked=F.run=F.sing=F.dance=false;
+  ['featBtn','recentBtn','unclickedBtn','runBtn','singBtn','danceBtn'].forEach(id=>document.getElementById(id).classList.remove('on'));
+  renderView();apply(true);
+};
 const jumps=document.getElementById('jumps');
 let scrollAnim=null,jumping=false;
 const litGlow=new Set();
