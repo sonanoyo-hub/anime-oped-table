@@ -136,6 +136,44 @@ select{font-size:14px;padding:7px 10px;border:1px solid #2c3d63;border-radius:99
 #filterRow button,#oneBtnRow button{font-size:13px;padding:6px 11px}
 .rowlabel{font-size:12px;font-weight:700;color:#999;min-width:5em}
 a.clicked{opacity:.4}
+
+/* eye-friendly mode: warm, low-contrast */
+body.eye{background:#191510;color:#e3d9c6}
+body.eye header{background:#201b14;border-bottom-color:#3a3226;color:#e3d9c6}
+body.eye button,body.eye select{background:#2a2318;border-color:#4a3f2c;color:#e3d9c6}
+body.eye button.on{background:#8a6d3b;border-color:#8a6d3b;color:#fff8ea}
+body.eye input[type=search]{background:#14110c;border-color:#4a3f2c;color:#e3d9c6}
+body.eye #count,body.eye .rowlabel{color:#a2937a}
+body.eye #modeBtn{background:#241d13;border-color:#4a3f2c;color:#d8c9a3}
+body.eye .dtl .yr{color:#8a7a5c}
+body.eye .dtl .rail{border-left-color:#3a3226}
+body.eye .dtl .rail::before{background:#c9a44e}
+body.eye .ditem,body.eye .dunit,body.eye .sitem{border-bottom-color:#2c2619}
+body.eye .ditem .season,body.eye .dhead .season,body.eye .sitem .smeta{color:#b3a284}
+body.eye .ditem .l2,body.eye .dslot .tx,body.eye .sitem .sline{color:#b8ab90}
+body.eye .ditem .l2 .song,body.eye .dslot .tx .song,body.eye .sitem .sline .song{color:#efe6d2}
+body.eye .dslot .tag,body.eye .sitem .tag{color:#8a7a5c}
+body.eye .dslot.op .tag{color:#c9a44e}
+body.eye .dslot.ed .tag{color:#d18a4a}
+body.eye .ditem .lk a,body.eye .dslot .lk a,body.eye .sitem .lk a{color:#d8c9a3;border-color:#55482f;background:#241d13}
+body.eye .dbanner,body.eye .shead{color:#c9a44e;border-bottom-color:#3a3226}
+body.eye .dhead.hl2,body.eye .dslot .tx .song.hl2,body.eye .sitem .sline .song.hl2{color:#f3e2d8;text-shadow:0 0 6px rgba(200,90,70,.55),0 0 14px rgba(200,90,70,.3)}
+body.eye .dhead.hl1,body.eye .dslot .tx .song.hl1,body.eye .sitem .sline .song.hl1{color:#d99a86;text-shadow:0 0 6px rgba(200,90,70,.3)}
+body.eye .dunit.hl2{background:linear-gradient(90deg,rgba(200,90,70,.1),rgba(200,90,70,0) 72%);box-shadow:inset 2px 0 0 rgba(200,110,85,.6)}
+body.eye #stats{background:linear-gradient(180deg,#262017,#1e1912);border-color:#3a3226}
+body.eye #stats .stat .num{color:#efe6d2}
+body.eye #stats .stat.op .num{color:#c9a44e}
+body.eye #stats .stat.ed .num{color:#d18a4a}
+body.eye #stats .stat.total .num{color:#a8b8a0}
+body.eye #stats .stat .lab,body.eye #stats .note{color:#a2937a}
+body.eye.table-mode{background:#f3ecdc;color:#3a3428}
+body.eye.table-mode #stats{background:#faf5e9;border-color:#ddd2ba}
+body.eye.table-mode #stats .stat .num{color:#3a3428}
+body.eye #T table{background:#faf5e9;color:#3a3428}
+body.eye #T th{background:#efe6d2}
+body.eye #T th,body.eye #T td{border-color:#ddd2ba}
+body.eye #T tr.banner td{background:#4a3f2c;color:#f3ecdc}
+body.eye #T a{color:#7a5c1e}
 </style>
 </head>
 <body>
@@ -154,6 +192,7 @@ a.clicked{opacity:.4}
 <option value="feat">feat.人数順</option>
 </select>
 <button id="modeBtn" type="button">表モード</button>
+<button id="eyeBtn" type="button">目に優しい</button>
 <span id="count"></span>
 <button id="gacha1" type="button">🎲1曲</button>
 <button id="gacha10" type="button">🎲10曲</button>
@@ -558,6 +597,10 @@ Object.entries(artistCounts).sort((a,b)=>b[1]-a[1]||collator.compare(a[0],b[0]))
 });
 artistSel.onchange=()=>{F.artist=artistSel.value;filterChanged()};
 
+const eyeBtn=document.getElementById('eyeBtn');
+const setEye=on=>{document.body.classList.toggle('eye',on);eyeBtn.classList.toggle('on',on);try{localStorage.setItem('opedEye',on?'1':'')}catch(_){}};
+eyeBtn.onclick=()=>setEye(!document.body.classList.contains('eye'));
+if(localStorage.getItem('opedEye')==='1')setEye(true);
 q.addEventListener('input',()=>apply(true));
 const kindSel=document.getElementById('kindSel');
 kindSel.onchange=()=>{filter=kindSel.value;gachaIdxs=null;renderView();apply(true)};
