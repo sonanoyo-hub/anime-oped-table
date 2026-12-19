@@ -197,6 +197,7 @@ body:not(.table-mode) .lane{display:flex;overflow-x:auto;overflow-y:hidden;align
 body:not(.table-mode) .lane-bottom .dunit,body:not(.table-mode) .lane-bottom .sitem{background:linear-gradient(180deg,#1d1a26,#17141f);border-color:#37304a}
 body:not(.table-mode) .dunit,body:not(.table-mode) .sitem{min-height:196px;font-size:14px}
 body:not(.table-mode) .dhead{font-size:20px}
+body:not(.table-mode) .lane{scroll-snap-type:none}
 </style>
 </head>
 <body class="eye table-mode">
@@ -411,7 +412,7 @@ modeBtn.onclick=()=>{
 };
 let laneSyncing=false;
 function alignLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;const fm=top.scrollWidth-top.clientWidth,tm=bot.scrollWidth-bot.clientWidth;if(fm<=0||tm<=0)return;laneSyncing=true;bot.scrollLeft=(1-top.scrollLeft/fm)*tm;requestAnimationFrame(()=>laneSyncing=false)}
-function syncLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;const link=(from,to)=>{from.onscroll=()=>{if(laneSyncing)return;laneSyncing=true;const fm=from.scrollWidth-from.clientWidth,tm=to.scrollWidth-to.clientWidth;if(fm>0&&tm>0)to.scrollLeft=(1-from.scrollLeft/fm)*tm;requestAnimationFrame(()=>laneSyncing=false)}};link(top,bot);link(bot,top);alignLanes()}
+function syncLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;const link=(from,to)=>{let target=null,anim=null;const step=()=>{if(target===null){anim=null;return}const diff=target-to.scrollLeft;if(Math.abs(diff)<0.5){laneSyncing=true;to.scrollLeft=target;target=null;anim=null;requestAnimationFrame(()=>laneSyncing=false);return}laneSyncing=true;to.scrollLeft+=diff*0.22;requestAnimationFrame(()=>laneSyncing=false);anim=requestAnimationFrame(step)};from.onscroll=()=>{if(laneSyncing)return;const fm=from.scrollWidth-from.clientWidth,tm=to.scrollWidth-to.clientWidth;if(fm<=0||tm<=0)return;target=(1-from.scrollLeft/fm)*tm;if(anim===null)anim=requestAnimationFrame(step)};to.addEventListener('pointerdown',()=>{target=null});to.addEventListener('touchstart',()=>{target=null},{passive:true})};link(top,bot);link(bot,top);alignLanes()}
 document.getElementById('D').addEventListener('wheel',e=>{if(tableMode)return;const lane=e.target.closest&&e.target.closest('.lane');if(!lane)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();lane.scrollLeft+=e.deltaY}},{passive:false});
 // controls
 const q=document.getElementById('q'),count=document.getElementById('count');
