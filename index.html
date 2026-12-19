@@ -177,6 +177,19 @@ body.eye #T th,body.eye #T td{border-color:#ddd2ba}
 body.eye #T tr.banner td{background:#4a3f2c;color:#f3ecdc}
 body.eye #T a{color:#7a5c1e}
 #clearBtn.dim{opacity:.35}
+
+/* ura-h: horizontal back mode */
+body:not(.table-mode) #D{display:flex;overflow-x:auto;overflow-y:hidden;align-items:stretch;gap:10px;padding:14px 14px 26px;scroll-snap-type:x proximity;scrollbar-width:thin}
+body:not(.table-mode) .dtl,body:not(.table-mode) .rail{display:contents}
+body:not(.table-mode) .dtl .yr{flex:0 0 auto;writing-mode:vertical-rl;font-size:30px;text-align:left;padding:6px 2px;color:#c9a44e}
+body:not(.table-mode) .dbanner{flex:0 0 auto;writing-mode:vertical-rl;margin:0;border:none;font-size:30px}
+body:not(.table-mode) .dunit{flex:0 0 272px;scroll-snap-align:start;border:1px solid #3a3226;border-radius:14px;padding:12px 14px;background:linear-gradient(180deg,#262017,#1e1912);display:flex;flex-direction:column;gap:8px}
+body:not(.table-mode) .dhead{white-space:normal;font-size:19px}
+body:not(.table-mode) .dpair{grid-template-columns:1fr;row-gap:7px}
+body:not(.table-mode) .dslot .tx{white-space:normal}
+body:not(.table-mode) .shead{flex:0 0 auto;writing-mode:vertical-rl;margin:0;border:none}
+body:not(.table-mode) .sitem{flex:0 0 272px;scroll-snap-align:start;border:1px solid #3a3226;border-radius:14px;padding:12px 14px;background:linear-gradient(180deg,#262017,#1e1912)}
+#T td.aname-td{font-size:13.5px;font-weight:600;text-align:center;vertical-align:middle}
 </style>
 </head>
 <body class="eye table-mode">
@@ -365,7 +378,8 @@ function renderTable(order){
       let inner='';
       if(link)inner=`<a href="${esc(link[1])}" target="_blank" rel="noopener">${esc(link[0])}</a>`;
       else if(c<6)inner=br(order&&c===0?((it.year||'')+'\n'+(it.season||'')):order&&c===1?it.anime:(r[c]||''));
-      h+=`<td${cont&&!(order&&c<2)?' class="cont"':''}${st?` style="${esc(st)}"`:''}>${inner}</td>`;
+      const cls=[cont&&!(order&&c<2)?'cont':'',c===1?'aname-td':''].filter(Boolean).join(' ');
+      h+=`<td${cls?` class="${cls}"`:''}${c===1?` data-anime="${esc(it.anime)}"`:''}${st?` style="${esc(st)}"`:''}>${inner}</td>`;
     }
     h+='</tr>';
   });
@@ -385,6 +399,7 @@ modeBtn.onclick=()=>{
     sec.classList.remove('fadein');void sec.offsetWidth;sec.classList.add('fadein');
   }
 };
+document.getElementById('D').addEventListener('wheel',e=>{if(tableMode)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();e.currentTarget.scrollLeft+=e.deltaY}},{passive:false});
 // controls
 const q=document.getElementById('q'),count=document.getElementById('count');
 let filter='all';
@@ -407,6 +422,19 @@ function apply(animate){
   document.querySelectorAll('#T .trow').forEach(el=>{
     el.style.display=vis[+el.dataset.i]?'':'none';
   });
+  { // merge consecutive visible rows with the same anime name
+    let head=null,headName=null,span=0;
+    const flush=()=>{if(head)head.rowSpan=span};
+    document.querySelectorAll('#T .trow').forEach(el=>{
+      const td=el.querySelector('td.aname-td');
+      if(el.style.display==='none')return;
+      if(!td){flush();head=null;headName=null;span=0;return}
+      const name=td.dataset.anime||'';
+      if(head&&name&&name===headName){span++;td.style.display='none'}
+      else{flush();head=td;headName=name;span=1;td.style.display='';td.rowSpan=1}
+    });
+    flush();
+  }
   document.querySelectorAll('#D .tl').forEach(tl=>{
     tl.style.display=[...tl.querySelectorAll('.ditem')].some(e=>e.style.display!=='none'&&e.style.visibility!=='hidden')?'':'none';
   });
@@ -684,7 +712,8 @@ for(const y of [1970,2000,2010,2020]){
     const idx=items.findIndex(it=>!it.banner&&it.year>=y);
     let el=document.querySelector(tableMode?`#T .trow[data-i="${idx}"]`:`#D .item[data-i="${idx}"]`);
     if(el&&!tableMode)el=el.closest('.dunit')||el;
-    if(el)fastScrollTo(el.getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,!tableMode);
+    if(el&&!tableMode)el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+    else if(el)fastScrollTo(el.getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,false);
   };
   jumps.appendChild(b);
 }
