@@ -370,7 +370,7 @@ return dHtml;
 }
 function lanes(h){document.getElementById('D').innerHTML='<div class="lane lane-top">'+h+'</div><div class="lane lane-bottom">'+h+'</div>';syncLanes()}
 function renderPaired(units){lanes(pairedHtml(units))}
-let laneSyncing=false,laneSyncOn=true;
+let laneSyncing=false,laneSyncOn=true,lastTop=0,lastBot=0;
 renderPaired(dUnits);
 
 // table mode rendering (original 9-column table);
@@ -413,8 +413,8 @@ modeBtn.onclick=()=>{
     sec.classList.remove('fadein');void sec.offsetWidth;sec.classList.add('fadein');
   }
 };
-function alignLanes(){if(!laneSyncOn)return;const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;const fm=top.scrollWidth-top.clientWidth,tm=bot.scrollWidth-bot.clientWidth;if(fm<=0||tm<=0)return;laneSyncing=true;bot.scrollLeft=(1-top.scrollLeft/fm)*tm;requestAnimationFrame(()=>laneSyncing=false)}
-function syncLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;const link=(from,to)=>{let target=null,anim=null;const step=()=>{if(target===null){anim=null;return}const diff=target-to.scrollLeft;if(Math.abs(diff)<0.5){laneSyncing=true;to.scrollLeft=target;target=null;anim=null;requestAnimationFrame(()=>laneSyncing=false);return}laneSyncing=true;to.scrollLeft+=diff*0.22;requestAnimationFrame(()=>laneSyncing=false);anim=requestAnimationFrame(step)};from.onscroll=()=>{if(laneSyncing||!laneSyncOn)return;const fm=from.scrollWidth-from.clientWidth,tm=to.scrollWidth-to.clientWidth;if(fm<=0||tm<=0)return;target=(1-from.scrollLeft/fm)*tm;if(anim===null)anim=requestAnimationFrame(step)};to.addEventListener('pointerdown',()=>{target=null});to.addEventListener('touchstart',()=>{target=null},{passive:true})};link(top,bot);link(bot,top);alignLanes()}
+function alignLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;if(laneSyncOn){const fm=top.scrollWidth-top.clientWidth,tm=bot.scrollWidth-bot.clientWidth;if(fm>0&&tm>0)bot.scrollLeft=(1-top.scrollLeft/fm)*tm}lastTop=top.scrollLeft;lastBot=bot.scrollLeft}
+function syncLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;top.onscroll=()=>{const d=top.scrollLeft-lastTop;lastTop=top.scrollLeft;if(!laneSyncOn||!d)return;bot.scrollLeft-=d;lastBot=bot.scrollLeft};bot.onscroll=()=>{const d=bot.scrollLeft-lastBot;lastBot=bot.scrollLeft;if(!laneSyncOn||!d)return;top.scrollLeft-=d;lastTop=top.scrollLeft};alignLanes()}
 document.getElementById('D').addEventListener('wheel',e=>{if(tableMode)return;const lane=e.target.closest&&e.target.closest('.lane');if(!lane)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();lane.scrollLeft+=e.deltaY}},{passive:false});
 const laneBtn=document.getElementById('laneBtn');
 laneBtn.onclick=()=>{laneSyncOn=!laneSyncOn;laneBtn.classList.toggle('on',laneSyncOn);if(laneSyncOn)alignLanes()};
@@ -733,7 +733,7 @@ for(const y of [1970,2000,2010,2020]){
     const idx=items.findIndex(it=>!it.banner&&it.year>=y);
     let el=document.querySelector(tableMode?`#T .trow[data-i="${idx}"]`:`#D .item[data-i="${idx}"]`);
     if(el&&!tableMode)el=el.closest('.dunit')||el;
-    if(el&&!tableMode)el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+    if(el&&!tableMode){alignLanes();el.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'})}
     else if(el)fastScrollTo(el.getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-6,false);
   };
   jumps.appendChild(b);
