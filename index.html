@@ -198,6 +198,9 @@ body:not(.table-mode) .lane-bottom .dunit,body:not(.table-mode) .lane-bottom .si
 body:not(.table-mode) .dunit,body:not(.table-mode) .sitem{min-height:196px;font-size:14px}
 body:not(.table-mode) .dhead{font-size:20px}
 body:not(.table-mode) .lane{scroll-snap-type:none}
+body:not(.table-mode) .lane{align-items:flex-start}
+body:not(.table-mode) .dunit.wide{flex-basis:554px}
+body:not(.table-mode) .dunit.wide .dpair{grid-template-columns:1fr 1fr;column-gap:18px}
 </style>
 </head>
 <body class="eye table-mode">
@@ -342,7 +345,7 @@ const dUnits=[]; // {banner} or {year, anime, season, left:itemIdx|null, right:i
   };
   items.forEach((it,i)=>{
     if(it.banner){flush();dUnits.push({banner:it.banner,i});return}
-    if(group.length&&group[0].it.anime!==it.anime)flush();
+    if(group.length&&group[0].it.anime!==it.anime&&!/^[（(]?(op|ed)\d+[）)]?$/i.test(it.anime))flush();
     group.push({it,i});
   });
   flush();
@@ -360,7 +363,7 @@ let dHtml='',dYear=null,dOpen=false;
 for(const u of units){
   if(u.banner){if(dOpen)dHtml+='</div></div>';dOpen=false;dYear=null;dHtml+=`<div class="dbanner item" data-i="${u.i}">${u.banner}〜</div>`;continue}
   if(u.year!==dYear){if(dOpen)dHtml+='</div></div>';dYear=u.year;dHtml+=`<div class="dtl tl"><div class="yr">${dYear||''}</div><div class="rail">`;dOpen=true}
-  dHtml+=`<div class="dunit${u.hl?' hl'+u.hl:''}" data-anime="${esc(u.anime)}"><div class="dhead${u.hl?' hl'+u.hl:''}">${u.season?`<span class="season">${esc(u.season)}</span>`:''}<span class="aname">${esc(u.anime)}</span></div><div class="dpair">${u.idxs.map(dSlot).join('')}</div></div>`;
+  dHtml+=`<div class="dunit${u.idxs.length>=5?' wide':''}${u.hl?' hl'+u.hl:''}" data-anime="${esc(u.anime)}"><div class="dhead${u.hl?' hl'+u.hl:''}">${u.season?`<span class="season">${esc(u.season)}</span>`:''}<span class="aname">${esc(u.anime)}</span></div><div class="dpair">${u.idxs.map(dSlot).join('')}</div></div>`;
 }
 if(dOpen)dHtml+='</div></div>';
 return dHtml;
