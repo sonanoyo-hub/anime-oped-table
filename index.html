@@ -179,7 +179,7 @@ body.eye #T a{color:#7a5c1e}
 #clearBtn.dim{opacity:.35}
 </style>
 </head>
-<body class="eye">
+<body class="eye table-mode">
 <header>
 <h1>アニメOP/ED表</h1>
 <div class="controls">
@@ -194,7 +194,7 @@ body.eye #T a{color:#7a5c1e}
 <option value="artistCount">アーティスト登場回数順</option>
 <option value="feat">feat.人数順</option>
 </select>
-<button id="modeBtn" type="button">表モード</button>
+<button id="modeBtn" type="button">裏モード</button>
 <span id="count"></span>
 <button id="clearBtn" type="button">全部解除</button>
 <button id="gacha1" type="button">🎲1曲</button>
@@ -373,12 +373,12 @@ function renderTable(order){
   document.getElementById('T').innerHTML=h;
 }
 renderTable(null);
-let tableMode=false;
+let tableMode=true;
 const modeBtn=document.getElementById('modeBtn');
 modeBtn.onclick=()=>{
   tableMode=!tableMode;
   document.body.classList.toggle('table-mode',tableMode);
-  modeBtn.textContent=tableMode?'タイムライン':'表モード';
+  modeBtn.textContent=tableMode?'裏モード':'表モード';
   apply();
   if(!reducedMotion){
     const sec=document.getElementById(tableMode?'T':'D');
