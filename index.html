@@ -190,6 +190,13 @@ body:not(.table-mode) .dslot .tx{white-space:normal}
 body:not(.table-mode) .shead{flex:0 0 auto;writing-mode:vertical-rl;margin:0;border:none}
 body:not(.table-mode) .sitem{flex:0 0 272px;scroll-snap-align:start;border:1px solid #3a3226;border-radius:14px;padding:12px 14px;background:linear-gradient(180deg,#262017,#1e1912)}
 #T td.aname-td{font-size:13.5px;font-weight:600;text-align:center;vertical-align:middle}
+
+/* ura lanes: two counter-scrolling rows */
+body:not(.table-mode) #D{flex-direction:column;overflow:visible;gap:12px;padding:14px 0 26px}
+body:not(.table-mode) .lane{display:flex;overflow-x:auto;overflow-y:hidden;align-items:stretch;gap:10px;padding:2px 14px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
+body:not(.table-mode) .lane-bottom .dunit,body:not(.table-mode) .lane-bottom .sitem{background:linear-gradient(180deg,#1d1a26,#17141f);border-color:#37304a}
+body:not(.table-mode) .dunit,body:not(.table-mode) .sitem{min-height:196px;font-size:14px}
+body:not(.table-mode) .dhead{font-size:20px}
 </style>
 </head>
 <body class="eye table-mode">
@@ -349,7 +356,7 @@ const dSlot=idx=>{
   const tag=it.kind==='op'?'OP':it.kind==='ed'?'ED':esc(it.kind||'－');
   return `<div class="dslot ditem item ${esc(it.kind)}" data-i="${idx}"><span class="dot"></span><span class="tag">${tag}</span><div class="tx${emph(idx,4)?' hl'+emph(idx,4):''}"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?' ― '+esc(artist):''}</div>${lk}</div>`;
 };
-function renderPaired(units){
+function pairedHtml(units){
 let dHtml='',dYear=null,dOpen=false;
 for(const u of units){
   if(u.banner){if(dOpen)dHtml+='</div></div>';dOpen=false;dYear=null;dHtml+=`<div class="dbanner item" data-i="${u.i}">${u.banner}〜</div>`;continue}
@@ -357,8 +364,10 @@ for(const u of units){
   dHtml+=`<div class="dunit${u.hl?' hl'+u.hl:''}" data-anime="${esc(u.anime)}"><div class="dhead${u.hl?' hl'+u.hl:''}">${u.season?`<span class="season">${esc(u.season)}</span>`:''}<span class="aname">${esc(u.anime)}</span></div><div class="dpair">${dSlot(u.left)}${dSlot(u.right)}</div></div>`;
 }
 if(dOpen)dHtml+='</div></div>';
-document.getElementById('D').innerHTML=dHtml;
+return dHtml;
 }
+function lanes(h){document.getElementById('D').innerHTML='<div class="lane lane-top">'+h+'</div><div class="lane lane-bottom">'+h+'</div>';syncLanes()}
+function renderPaired(units){lanes(pairedHtml(units))}
 renderPaired(dUnits);
 
 // table mode rendering (original 9-column table);
@@ -393,13 +402,17 @@ modeBtn.onclick=()=>{
   tableMode=!tableMode;
   document.body.classList.toggle('table-mode',tableMode);
   modeBtn.textContent=tableMode?'裏モード':'表モード';
+  if(!tableMode)syncLanes();
   apply();
   if(!reducedMotion){
     const sec=document.getElementById(tableMode?'T':'D');
     sec.classList.remove('fadein');void sec.offsetWidth;sec.classList.add('fadein');
   }
 };
-document.getElementById('D').addEventListener('wheel',e=>{if(tableMode)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();e.currentTarget.scrollLeft+=e.deltaY}},{passive:false});
+let laneSyncing=false;
+function alignLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;const fm=top.scrollWidth-top.clientWidth,tm=bot.scrollWidth-bot.clientWidth;if(fm<=0||tm<=0)return;laneSyncing=true;bot.scrollLeft=(1-top.scrollLeft/fm)*tm;requestAnimationFrame(()=>laneSyncing=false)}
+function syncLanes(){const top=document.querySelector('#D .lane-top'),bot=document.querySelector('#D .lane-bottom');if(!top||!bot)return;const link=(from,to)=>{from.onscroll=()=>{if(laneSyncing)return;laneSyncing=true;const fm=from.scrollWidth-from.clientWidth,tm=to.scrollWidth-to.clientWidth;if(fm>0&&tm>0)to.scrollLeft=(1-from.scrollLeft/fm)*tm;requestAnimationFrame(()=>laneSyncing=false)}};link(top,bot);link(bot,top);alignLanes()}
+document.getElementById('D').addEventListener('wheel',e=>{if(tableMode)return;const lane=e.target.closest&&e.target.closest('.lane');if(!lane)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();lane.scrollLeft+=e.deltaY}},{passive:false});
 // controls
 const q=document.getElementById('q'),count=document.getElementById('count');
 let filter='all';
@@ -444,7 +457,7 @@ function apply(animate){
   // search/filter the first visible card of a run shows its name again.
   // A visible decade banner or a change of year block starts a new run.
   {
-    let prevAnime=null,prevTl=null;
+    let prevAnime=null,prevTl=null,prevLane=null;
     document.querySelectorAll('#D .dbanner,#D .dunit').forEach(el=>{
       if(el.classList.contains('dbanner')){
         if(el.style.display!=='none'){prevAnime=null;prevTl=null}
@@ -452,6 +465,7 @@ function apply(animate){
       }
       if(el.style.display==='none')return;
       const tl=el.closest('.tl'),name=el.dataset.anime||'';
+      const lane=el.closest('.lane');if(lane!==prevLane){prevAnime=null;prevTl=null;prevLane=lane}
       const dup=!!name&&name===prevAnime&&tl===prevTl;
       const an=el.querySelector('.aname');
       if(an)an.style.display=dup?'none':'';
@@ -462,6 +476,7 @@ function apply(animate){
     const g=hd.dataset.g;
     hd.style.display=[...document.querySelectorAll('#D .sitem')].some(e=>e.dataset.g===g&&e.style.display!=='none')?'':'none';
   });
+  alignLanes();
   if(gachaIdxs)n=gachaIdxs.filter(i=>vis[i]).length;
   markClicked();
   count.textContent=n+'件';
@@ -505,7 +520,7 @@ const sItem=(idx,extra,group)=>{
   const meta=`${it.year||''}${it.season||''}・${esc(it.anime)}${extra?'・'+extra:''}`;
   return `<div class="sitem item ${esc(it.kind)}" data-i="${idx}"${group?` data-g="${esc(group)}"`:''}><span class="dot"></span><span class="tag">${tag}</span><div class="tx"><div class="smeta">${meta}</div><div class="sline"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?' ― '+esc(artist):''}</div></div>${lk}</div>`;
 };
-function renderFlat(order,groupOf,extraOf){
+function flatHtml(order,groupOf,extraOf){
   let h='',g=null;
   for(const idx of order){
     if(groupOf){
@@ -514,8 +529,9 @@ function renderFlat(order,groupOf,extraOf){
     }
     h+=sItem(idx,extraOf?extraOf(items[idx]):'',groupOf?g:null);
   }
-  document.getElementById('D').innerHTML=h;
+  return h;
 }
+function renderFlat(order,groupOf,extraOf){lanes(flatHtml(order,groupOf,extraOf))}
 const byText=(get,emptyLast)=>(a,b)=>{
   const x=get(items[a]),y=get(items[b]);
   if(emptyLast){if(!x&&y)return 1;if(x&&!y)return -1}
