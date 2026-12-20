@@ -204,6 +204,7 @@ body:not(.table-mode) .dunit.wide .dpair{grid-template-columns:1fr 1fr;column-ga
 header{transition:transform .25s ease}
 @media (max-width:900px){body.table-mode header.hdr-hide{transform:translateY(-100%)}}
 @media (max-width:640px){header{padding:6px 8px}header h1{font-size:17px;margin:0}.controls{gap:5px;margin-top:5px}.controls button,.controls select{padding:5px 7px;font-size:12.5px}.controls input[type=search]{flex:1 1 150px;padding:6px 8px;font-size:13px}.rowlabel{font-size:11px}#stats{margin:8px 8px 2px;padding:8px 6px 6px;gap:4px}#stats .stat .num{font-size:22px}#stats .stat .lab{font-size:10px}}
+.artist-line{opacity:.72;font-size:.92em;margin-top:1px}
 </style>
 </head>
 <body class="eye table-mode">
@@ -359,7 +360,7 @@ const dSlot=idx=>{
   const song=flat(r[4]),artist=flat(r[5]);
   const lk=r[6].length?'<div class="lk">'+r[6].map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')+'</div>':'';
   const tag=it.kind==='op'?'OP':it.kind==='ed'?'ED':esc(it.kind||'－');
-  return `<div class="dslot ditem item ${esc(it.kind)}" data-i="${idx}"><span class="dot"></span><span class="tag">${tag}</span><div class="tx${emph(idx,4)?' hl'+emph(idx,4):''}"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?' ― '+esc(artist):''}</div>${lk}</div>`;
+  return `<div class="dslot ditem item ${esc(it.kind)}" data-i="${idx}"><span class="dot"></span><span class="tag">${tag}</span><div class="tx${emph(idx,4)?' hl'+emph(idx,4):''}"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?'<div class="artist-line">'+esc(artist)+'</div>':''}</div>${lk}</div>`;
 };
 function pairedHtml(units){
 let dHtml='',dYear=null,dOpen=false;
@@ -526,7 +527,7 @@ const sItem=(idx,extra,group)=>{
   const lk=r[6].length?'<div class="lk">'+r[6].map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')+'</div>':'';
   const tag=it.kind==='op'?'OP':it.kind==='ed'?'ED':esc(it.kind||'－');
   const meta=`${it.year||''}${it.season||''}・${esc(it.anime)}${extra?'・'+extra:''}`;
-  return `<div class="sitem item ${esc(it.kind)}" data-i="${idx}"${group?` data-g="${esc(group)}"`:''}><span class="dot"></span><span class="tag">${tag}</span><div class="tx"><div class="smeta">${meta}</div><div class="sline"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?' ― '+esc(artist):''}</div></div>${lk}</div>`;
+  return `<div class="sitem item ${esc(it.kind)}" data-i="${idx}"${group?` data-g="${esc(group)}"`:''}><span class="dot"></span><span class="tag">${tag}</span><div class="tx"><div class="smeta">${meta}</div><div class="sline"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?'<div class="artist-line">'+esc(artist)+'</div>':''}</div></div>${lk}</div>`;
 };
 function flatHtml(order,groupOf,extraOf){
   let h='',g=null;
