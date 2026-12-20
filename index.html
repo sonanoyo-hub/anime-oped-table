@@ -205,6 +205,9 @@ header{transition:transform .25s ease}
 @media (max-width:900px){body.table-mode header.hdr-hide{transform:translateY(-100%)}}@media (max-width:640px){header.hdr-hide{transform:translateY(-100%)}}
 @media (max-width:640px){header{padding:6px 8px}header h1{font-size:17px;margin:0}.controls{gap:5px;margin-top:5px}.controls button,.controls select{padding:5px 7px;font-size:12.5px}.controls input[type=search]{flex:1 1 150px;padding:6px 8px;font-size:13px}.rowlabel{font-size:11px}#stats{margin:8px 8px 2px;padding:8px 6px 6px;gap:4px}#stats .stat .num{font-size:22px}#stats .stat .lab{font-size:10px}}
 .artist-line{opacity:.72;font-size:.92em;margin-top:1px}
+#posBar{position:fixed;top:0;left:0;height:3px;width:0;z-index:40;background:linear-gradient(90deg,#c9a44e,#f2c94c,#e58bb1);box-shadow:0 0 8px rgba(242,201,76,.55);pointer-events:none}
+#posYear{position:fixed;right:14px;bottom:16px;z-index:40;pointer-events:none;font-family:Georgia,'Times New Roman',serif;font-size:26px;letter-spacing:.08em;color:#f2c94c;background:rgba(14,18,30,.72);border:1px solid rgba(201,164,78,.45);border-radius:999px;padding:2px 16px 4px;opacity:0;transform:translateY(6px);transition:opacity .35s ease,transform .35s ease;backdrop-filter:blur(4px)}
+#posYear.show{opacity:1;transform:none}
 </style>
 </head>
 <body class="eye table-mode">
@@ -367,7 +370,7 @@ let dHtml='',dYear=null,dOpen=false;
 for(const u of units){
   if(u.banner){if(dOpen)dHtml+='</div></div>';dOpen=false;dYear=null;dHtml+=`<div class="dbanner item" data-i="${u.i}">${u.banner}〜</div>`;continue}
   if(u.year!==dYear){if(dOpen)dHtml+='</div></div>';dYear=u.year;dHtml+=`<div class="dtl tl"><div class="yr">${dYear||''}</div><div class="rail">`;dOpen=true}
-  dHtml+=`<div class="dunit${u.idxs.length>=5?' wide':''}${u.hl?' hl'+u.hl:''}" data-anime="${esc(u.anime)}"><div class="dhead${u.hl?' hl'+u.hl:''}">${u.season?`<span class="season">${esc(u.season)}</span>`:''}<span class="aname">${esc(u.anime)}</span></div><div class="dpair">${u.idxs.map(dSlot).join('')}</div></div>`;
+  dHtml+=`<div class="dunit${u.idxs.length>=5?' wide':''}${u.hl?' hl'+u.hl:''}" data-anime="${esc(u.anime)}" data-year="${u.year||''}"><div class="dhead${u.hl?' hl'+u.hl:''}">${u.season?`<span class="season">${esc(u.season)}</span>`:''}<span class="aname">${esc(u.anime)}</span></div><div class="dpair">${u.idxs.map(dSlot).join('')}</div></div>`;
 }
 if(dOpen)dHtml+='</div></div>';
 return dHtml;
@@ -527,7 +530,7 @@ const sItem=(idx,extra,group)=>{
   const lk=r[6].length?'<div class="lk">'+r[6].map(l=>`<a href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')+'</div>':'';
   const tag=it.kind==='op'?'OP':it.kind==='ed'?'ED':esc(it.kind||'－');
   const meta=`${it.year||''}${it.season||''}・${esc(it.anime)}${extra?'・'+extra:''}`;
-  return `<div class="sitem item ${esc(it.kind)}" data-i="${idx}"${group?` data-g="${esc(group)}"`:''}><span class="dot"></span><span class="tag">${tag}</span><div class="tx"><div class="smeta">${meta}</div><div class="sline"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?'<div class="artist-line">'+esc(artist)+'</div>':''}</div></div>${lk}</div>`;
+  return `<div class="sitem item ${esc(it.kind)}" data-i="${idx}" data-year="${it.year||''}"${group?` data-g="${esc(group)}"`:''}><span class="dot"></span><span class="tag">${tag}</span><div class="tx"><div class="smeta">${meta}</div><div class="sline"><span class="song${emph(idx,4)?' hl'+emph(idx,4):''}">${esc(song)}</span>${artist?'<div class="artist-line">'+esc(artist)+'</div>':''}</div></div>${lk}</div>`;
 };
 function flatHtml(order,groupOf,extraOf){
   let h='',g=null;
@@ -745,6 +748,8 @@ for(const y of [1970,2000,2010,2020]){
 apply();
 // hide header while scrolling down, show on scroll up
 {let lastY=scrollY;addEventListener('scroll',()=>{const y=scrollY,h=document.querySelector('header');if(y>lastY+4&&y>140)h.classList.add('hdr-hide');else if(y<lastY-4||y<=140)h.classList.remove('hdr-hide');lastY=y},{passive:true})}
+// scroll position: progress bar + current year badge
+{const bar=document.createElement('div');bar.id='posBar';document.body.appendChild(bar);const badge=document.createElement('div');badge.id='posYear';document.body.appendChild(badge);let hideT=null,raf=false;const show=y=>{if(y)badge.textContent=y;badge.classList.add('show');clearTimeout(hideT);hideT=setTimeout(()=>badge.classList.remove('show'),900)};const upd=()=>{raf=false;if(tableMode){const m=document.documentElement.scrollHeight-innerHeight;bar.style.width=(m>0?scrollY/m*100:0)+'%';const el=document.elementFromPoint(innerWidth/2,170);const tr=el&&el.closest?el.closest('.trow'):null;if(tr&&items[+tr.dataset.i])show(items[+tr.dataset.i].year)}else{const lane=document.querySelector('#D .lane-top');if(!lane)return;const m=lane.scrollWidth-lane.clientWidth;bar.style.width=(m>0?lane.scrollLeft/m*100:0)+'%';const r=lane.getBoundingClientRect();const el=document.elementFromPoint(r.left+90,r.top+50);const card=el&&el.closest?el.closest('.dunit,.sitem'):null;if(card&&card.dataset.year)show(card.dataset.year)}};const kick=()=>{if(!raf){raf=true;requestAnimationFrame(upd)}};addEventListener('scroll',kick,{passive:true});document.getElementById('D').addEventListener('scroll',kick,{passive:true,capture:true})}
 </script>
 </body>
 </html>
