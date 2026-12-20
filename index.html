@@ -202,7 +202,7 @@ body:not(.table-mode) .lane{align-items:flex-start}
 body:not(.table-mode) .dunit.wide{flex-basis:554px}
 body:not(.table-mode) .dunit.wide .dpair{grid-template-columns:1fr 1fr;column-gap:18px}
 header{transition:transform .25s ease}
-@media (max-width:900px){header.hdr-hide{transform:translateY(-100%)}}
+@media (max-width:900px){body.table-mode header.hdr-hide{transform:translateY(-100%)}}
 @media (max-width:640px){header{padding:6px 8px}header h1{font-size:17px;margin:0}.controls{gap:5px;margin-top:5px}.controls button,.controls select{padding:5px 7px;font-size:12.5px}.controls input[type=search]{flex:1 1 150px;padding:6px 8px;font-size:13px}.rowlabel{font-size:11px}#stats{margin:8px 8px 2px;padding:8px 6px 6px;gap:4px}#stats .stat .num{font-size:22px}#stats .stat .lab{font-size:10px}}
 </style>
 </head>
@@ -409,7 +409,7 @@ modeBtn.onclick=()=>{
   document.body.classList.toggle('table-mode',tableMode);
   modeBtn.textContent=tableMode?'裏モード':'表モード';
   if(!tableMode)syncLanes();
-  document.getElementById('laneBtn').style.display=tableMode?'none':'';
+  document.getElementById('laneBtn').style.display=tableMode?'none':'';if(!tableMode)document.querySelector('header').classList.remove('hdr-hide');
   apply();
   if(!reducedMotion){
     const sec=document.getElementById(tableMode?'T':'D');
