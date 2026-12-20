@@ -201,6 +201,9 @@ body:not(.table-mode) .lane{scroll-snap-type:none}
 body:not(.table-mode) .lane{align-items:flex-start}
 body:not(.table-mode) .dunit.wide{flex-basis:554px}
 body:not(.table-mode) .dunit.wide .dpair{grid-template-columns:1fr 1fr;column-gap:18px}
+header{transition:transform .25s ease}
+@media (max-width:900px){header.hdr-hide{transform:translateY(-100%)}}
+@media (max-width:640px){header{padding:6px 8px}header h1{font-size:17px;margin:0}.controls{gap:5px;margin-top:5px}.controls button,.controls select{padding:5px 7px;font-size:12.5px}.controls input[type=search]{flex:1 1 150px;padding:6px 8px;font-size:13px}.rowlabel{font-size:11px}#stats{margin:8px 8px 2px;padding:8px 6px 6px;gap:4px}#stats .stat .num{font-size:22px}#stats .stat .lab{font-size:10px}}
 </style>
 </head>
 <body class="eye table-mode">
@@ -739,6 +742,8 @@ for(const y of [1970,2000,2010,2020]){
   jumps.appendChild(b);
 }
 apply();
+// hide header while scrolling down, show on scroll up
+{let lastY=scrollY;addEventListener('scroll',()=>{const y=scrollY,h=document.querySelector('header');if(y>lastY+4&&y>140)h.classList.add('hdr-hide');else if(y<lastY-4||y<=140)h.classList.remove('hdr-hide');lastY=y},{passive:true})}
 </script>
 </body>
 </html>
